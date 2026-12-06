@@ -75,16 +75,32 @@
 		"providers": [
 			{
 				"providerID": "opencode-go",
-				"modelID": "deepseek-v4-flash"
+				"modelID": "deepseek-v4.1-flash"
 			},
 			{
 				"providerID": "opencode-go",
-				"modelID": "deepseek-v4-flash"
+				"modelID": "glm-5.3-flash"
+			},
+			{
+				"providerID": "opencode-go",
+				"modelID": "qwen3.8-flash"
 			}
 		],
+		"synthesizer": {
+			"providerID": "opencode-go",
+			"modelID": "deepseek-v4.1-flash"
+		},
 		"default_voters": 3,
-		"default_rounds": 2,
-		"timeout_ms": 60000
+		"default_rounds": 1,
+		"max_rounds": 2,
+		"escalate_below": 0.6,
+		"require_distinct_providers": false,
+		"read_only_voters": true,
+		"timeout_ms": 60000,
+		"total_timeout_ms": 180000,
+		"cache": {
+			"enabled": true
+		}
 	},
 	// Tool registration gating. session_cleanup deletes leaked sessions, so it
 	// is opt-in — flip to false (or remove the key) once the backlog is cleared.
@@ -164,7 +180,7 @@
 					"permission": "allow",
 					"showCompression": true,
 					"maxContextLimit": "20%",
-					"minContextLimit": "10%",
+					"minContextLimit": "15%",
 					"nudgeFrequency": 1,
 					"iterationNudgeThreshold": 3,
 					"summaryBuffer": true,
