@@ -1,112 +1,76 @@
 # OpenCode Agent Instructions
 
-This repository contains your **OpenCode AI agent configuration** and plugins.
+This directory is the **active OpenCode v2 configuration tree**. `~/.config/opencode/*`
+symlinks point here (see `../install.sh`).
 
 ## Architecture
 
 ```
 ~/.myopencode/
-├── opencode.jsonc      # Main OpenCode config (providers, plugins, instructions)
-├── dcp.jsonc           # Dynamic Context Pruning settings
-├── matrixx.jsonc       # Matrixx agent profile (uses Claude Sonnet 4.6)
-├── plugins/            # Installed plugins
-│   ├── opencode-notifications/  # Desktop alerts on agent events
-│   └── opencode-shell-strategy/ # Non-interactive shell guidance
-├── agents/             # Custom agent definitions (empty - add yours here)
-├── skills/             # Custom skills (empty - add yours here)
-└── tools/              # Custom tools (empty - add yours here)
+├── v1/                  # opencode 1.x tree (opencode.jsonc + tui.json) — inactive
+├── v2/                  # opencode 2.x tree — ACTIVE
+│   ├── opencode.jsonc          # main config: providers, plugins, permissions, instructions
+│   ├── cli.json                # TUI config (V2 replacement for tui.json)
+│   ├── matrixx.jsonc           # matrixx config: features, dcp profiles, memory, knowledge
+│   ├── matrixx.agents.jsonc    # per-agent/category overrides (request.body, variant)
+│   ├── matrixx.presets.jsonc   # named model presets (provider/model maps)
+│   ├── dcp/                    # dcp profile sources + switch-profile.sh
+│   ├── plugins/                # local plugins (notifications, shell-strategy doc)
+│   ├── agents/ skills/ tools/  # user extension points
+│   └── AGENTS.md               # this file
+├── install.sh           # version-aware installer/symlinker
+└── opencode.jsonc       # empty stub — NOT the active config
 ```
 
 ## Key Files
 
-### `opencode.jsonc`
-- **Provider**: Ariadne Staging (Qwen 3.5 35B, Claude Haiku 4-5)
-- **Active plugins**: DCP, type-inject, mem, envsitter-guard, ccusage, braintrust
-- **Instructions**: Shell strategy loaded from `plugins/opencode-shell-strategy/shell_strategy.md`
-
-### `dcp.jsonc`
-Dynamic Context Pruning config:
-- Modes: `range` compression, `allow` permission
-- Limits: 50k-100k tokens (soft bounds)
-- Auto-prunes: duplicate tools, errored tool inputs after 4 turns
+### `opencode.jsonc` (V2 schema)
+- Providers: `opencode-go` (via OpenCode auth), `commandcode` (via opencode-cmd-provider
+  plugin), `ollama` (local), `ariadne-staging` (needs `ARIADNE_STAGING_API_KEY`).
+- Plugins: matrixx `dist/`, `opencode2-clinepass`, type-inject, envsitter-guard,
+  opencode-cmd-provider, `@tarquinen/opencode-dcp@3.2.2`, context-mode.
+- `instructions`: `ctx-rtk-discipline.md` (RTK usage rules).
+- `experimental.subagent_depth: 3` — V2 drops a top-level `subagent_depth`.
 
 ### `matrixx.jsonc`
-- Profile: `balanced`
-- Default agent: `morpheus` → uses `claude-sonnet-4-6`
+- `active_preset: opencode-default` → selects models from `matrixx.presets.jsonc`.
+- `default_run_agent: morpheus`; `agents_file` / `model_presets_file` pointers.
+- DCP: `default_profile: brutal` (20%/15% limits) + matrixx watchdog.
+- Memory: native JSONL backend. `matrix_loop` state lives in `.matrixx/`.
+
+### `matrixx.agents.jsonc`
+- `temperature` / `thinking` MUST be nested under `request.body` — top-level keys
+  are silently stripped by the schema. Model selection lives in presets, not here.
 
 ## Shell Strategy (CRITICAL)
 
-**Your shell is non-interactive.** Every command must use non-interactive flags:
+**The shell is non-interactive.** Always use non-interactive flags:
 
-### Mandatory Patterns
-- `npm init -y` (not `npm init`)
-- `apt-get install -y pkg` (not `apt-get install pkg`)
-- `git commit -m "msg"` (not `git commit`)
-- `rm -f file` (not `rm file`)
-- `unzip -o file.zip` (not `unzip file.zip`)
-
-### Banned Commands (Will Hang)
-- **Editors**: `vim`, `nano`, `vi`, `emacs`
-- **Pagers**: `less`, `more`, `man`
-- **Interactive Git**: `git add -p`, `git rebase -i`
-- **REPLs**: `python`, `node` (without `-c` or script)
-
-### Environment Variables (Auto-Set)
-```bash
-CI=true
-DEBIAN_FRONTEND=noninteractive
-GIT_TERMINAL_PROMPT=0
-PAGER=cat
-npm_config_yes=true
-```
-
-## Plugin Behavior
-
-### `opencode-notifications`
-Desktop notifications for:
-- Task completion (long operations ≥30s)
-- Long-running tool warnings
-- Session end
-- Confirmation requests
-
-**Test it**: `npm test` in `plugins/opencode-notifications/`
-
-## Extension Points
-
-### Custom Agents
-Create `agents/<name>.jsonc` for new agent definitions.
-
-### Custom Skills
-Create `skills/<name>.md` for new skill definitions.
-
-### Custom Tools
-Create `tools/<name>/` with tool spec.
+- `npm init -y`, `apt-get install -y`, `git commit -m "msg"`, `rm -f`, `unzip -o`
+- Never: `vim`/`nano`/`vi`/`emacs`, `less`/`more`/`man`, `git add -p`, `git rebase -i`,
+  bare `python`/`node`
+- Auto-set: `CI=true`, `DEBIAN_FRONTEND=noninteractive`, `GIT_TERMINAL_PROMPT=0`,
+  `PAGER=cat`, `npm_config_yes=true`
 
 ## Context Management
 
-DCP (Dynamic Context Pruning) runs automatically:
-- **Max context**: 100k tokens (nudge at 50k)
-- **Auto-compress**: duplicate tools, errored inputs
-- **Protects**: active tool outputs, file operations
-
-Use `/dcp` commands for manual control if needed.
+- DCP: `brutal` profile — compress at 20%, target 15%; dedupe + purge errors.
+- matrixx watchdog prepends a compress directive above 20%.
+- context-mode (`ctx_*` tools) is enforced by matrixx; raw grep/glob/webfetch blocked.
 
 ## Gotchas
 
-1. **No `package.json` at root** - plugins are standalone packages
-2. **Empty dirs are intentional** - `agents/`, `skills/`, `tools/` are for your extensions
-3. **JSONC format** - `.jsonc` files allow comments (standard JSON doesn't)
-4. **Ariadne provider** - uses custom OpenAI-compatible endpoint, not standard OpenAI
+1. `v1/tui.json` is still symlinked at `~/.config/opencode/tui.json` (stale under V2).
+2. `opencode-mem.jsonc` and `scholia.jsonc` are not loaded (plugin/config not active).
+3. `~/.config/opencode/package.json` + `node_modules/` are V1-era leftovers; V2 resolves
+   npm plugins into `~/.cache/opencode/npm`.
+4. JSONC allows comments and trailing commas.
+5. `dcp.jsonc` is generated by matrixx on `/dcp switch` — edit profiles in
+   `matrixx.jsonc`, not the generated file.
 
-## Verification Commands
+## Verification
 
 ```bash
-# Plugin structure
-ls plugins/
-
-# Check config syntax
-node -e "JSON.parse(require('fs').readFileSync('opencode.jsonc','utf8').replace(/\/\/.*/g,''))"
-
-# Test notification plugin
-cd plugins/opencode-notifications && npm test
+node -e 'const {parse}=require("/home/klpanagi/.config/opencode/node_modules/jsonc-parser");const fs=require("fs");const e=[];parse(fs.readFileSync("opencode.jsonc","utf8"),e,{allowTrailingComma:true});console.log(e.length?"ERR":"OK")'
+ls -l ~/.config/opencode
 ```

@@ -18,7 +18,7 @@
 	"matrix_loop": {
 		"enabled": true,
 		"default_max_iterations": 100,
-		"state_dir": ".opencode/"
+		"state_dir": ".matrixx/"
 	},
 	// Parallel subagent limits: concurrency, staleness timeouts, circuit breaker.
 	"background_task": {
@@ -105,7 +105,8 @@
 	// Tool registration gating. session_cleanup deletes leaked sessions, so it
 	// is opt-in — flip to false (or remove the key) once the backlog is cleared.
 	"tool_gating": {
-		"session_cleanup": true
+		"session_cleanup": true,
+		"documents_extra_roots": ["~/Documents"]
 	},
 	"security": {},
 	// Provider failover on retryable errors (429/5xx): attempts, cooldown, notify.

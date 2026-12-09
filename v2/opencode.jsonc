@@ -1,18 +1,25 @@
 {
 	"$schema": "https://opencode.ai/config.json",
-	"autoupdate": "notify",
-	"subagent_depth": 3,
+	"update": "notify",
 	"lsp": true,
 	"formatter": true,
-	"model": "commandcode/deepseek/deepseek-v4-flash",
+	"model": "opencode-go/deepseek-v4.1-flash",
+	"instructions": [
+		"/home/klpanagi/.config/opencode/ctx-rtk-discipline.md"
+	],
+	// V2 nests subagent depth under experimental; a top-level "subagent_depth"
+	// is silently dropped by OpenCode's config normalizer (default becomes 1).
+	"experimental": {
+		"subagent_depth": 3
+	},
 	"plugins": [
 		"/home/klpanagi/Development/opencode-matrixx-2/dist",
 		"/home/klpanagi/Development/opencode2-clinepass",
 		"@nick-vi/opencode-type-inject@latest",
 		"envsitter-guard@latest",
 		"opencode-cmd-provider@latest",
-		"@tarquinen/opencode-dcp@latest",
-		"context-mode@latest" // 2.1.* works
+		"@tarquinen/opencode-dcp@3.2.2",
+		"context-mode@latest" // 2.2.x verified working
 	],
 	// V2 permissions are an ordered rule list where the LAST matching rule WINS.
 	// Broad rules go FIRST, narrow exceptions LAST. A specific rule placed before
@@ -54,9 +61,10 @@
 			},
 			"models": {
 				"hhao/qwen2.5-coder-tools:3b": {
-					"tools": true,
-					"toolChoice": "auto",
-					"name": "Local Gwen 2.5 Coder"
+					"name": "Local Qwen 2.5 Coder",
+					"capabilities": {
+						"tools": true
+					}
 				}
 			}
 		},
@@ -77,6 +85,6 @@
 					"name": "Qwen 3.5 35B"
 				}
 			}
-		},
+		}
 	}
 }

@@ -35,7 +35,7 @@
 		"input.newline": "shift+return,ctrl+return,alt+return,ctrl+j"
 	},
 	"plugins": [
-		"@tarquinen/opencode-dcp@3.2.0"
+		"@tarquinen/opencode-dcp@3.2.2"
 	],
 	"leader": {
 		"timeout": 2000
@@ -44,7 +44,6 @@
 		"acceleration": true
 	},
 	"attention": {
-		"enabled": true,
 		"notifications": true,
 		"sound": true,
 		"volume": 0.5,
